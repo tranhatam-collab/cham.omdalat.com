@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { getDictionary, type Locale } from "@/lib/dictionary";
 
@@ -8,9 +9,14 @@ type Props = {
   params: Promise<{ locale: string }>;
 };
 
+function parseLocale(raw: string): Locale | null {
+  if (raw === "en" || raw === "vi") return raw;
+  return null;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale: raw } = await params;
-  const locale = (raw === "en" ? "en" : "vi") as Locale;
+  const locale = parseLocale(raw) ?? "vi";
   const dict = getDictionary(locale);
   const isEn = locale === "en";
   return {
@@ -34,7 +40,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LocaleLayout({ children, params }: Props) {
   const { locale: raw } = await params;
-  const locale = (raw === "en" ? "en" : "vi") as Locale;
+  const locale = parseLocale(raw);
+  if (!locale) notFound();
   const dict = getDictionary(locale);
   const otherLocale = locale === "vi" ? "en" : "vi";
 

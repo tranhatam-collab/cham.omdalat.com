@@ -1,16 +1,32 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Frown } from "lucide-react";
 import { getDictionary, type Locale } from "@/lib/dictionary";
 
-export default async function LocaleNotFound({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale: raw } = await params;
-  const locale = (raw === "en" ? "en" : "vi") as Locale;
+function localeFromPath(pathname: string): Locale | null {
+  const seg = pathname.split("/").filter(Boolean)[0];
+  if (seg === "en" || seg === "vi") return seg;
+  return null;
+}
+
+async function resolveLocale(): Promise<Locale> {
+  const h = await headers();
+  for (const raw of [h.get("x-pathname"), h.get("next-url"), h.get("referer")]) {
+    if (!raw) continue;
+    try {
+      const path = raw.startsWith("http") ? new URL(raw).pathname : raw;
+      const locale = localeFromPath(path);
+      if (locale) return locale;
+    } catch {
+      // ignore malformed header values
+    }
+  }
+  return "vi";
+}
+
+export default async function LocaleNotFound() {
+  const locale = await resolveLocale();
   const dict = getDictionary(locale);
-  const isVi = locale === "vi";
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center">
