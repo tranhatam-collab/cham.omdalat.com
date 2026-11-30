@@ -2,14 +2,16 @@
 
 **Date:** 2026-11-30  
 **Scope:** máy soft only — no DNS / deploy / secrets mint / GO / DEPOSIT  
-**Branch:** `cursor/lich30-soft-machine-5b1d`
+**Branch:** `cursor/lich30-soft-machine-5b1d`  
+**SHA:** `aaf8ccfff06ea3f652895c22638a5987cc6f3e1d`
 
 ## STATUS
 
 | Item | Result |
 |------|--------|
+| Soft-machine overall | **GREEN** (code ready; Founder DNS still NO-GO) |
 | Hardcoded secret fallbacks removed | **DONE** |
-| Minimal smoke tests | **DONE** (`npm run smoke`) |
+| Minimal smoke tests | **DONE** (`npm run smoke` — 7/7) |
 | fs JSON → D1 adapter prep | **DONE** (adapter + migration stub; `database_id` pending Founder) |
 | DNS / deploy / GO / DEPOSIT | **NOT TOUCHED** (NO-GO) |
 
