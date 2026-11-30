@@ -2,5 +2,15 @@
   "name": "cham-omdalat-com",
   "pages_build_output_dir": ".open-next",
   "compatibility_date": "2025-06-28",
-  "compatibility_flags": ["nodejs_compat"]
+  "compatibility_flags": ["nodejs_compat"],
+  // D1 binding stub — Founder must create DB and replace database_id before GO.
+  // database_id left empty intentionally (LICH30 soft-machine: no Founder ID yet).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cham-omdalat",
+      "database_id": "PENDING_FOUNDER_D1_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
 }

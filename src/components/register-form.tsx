@@ -46,10 +46,20 @@ export default function RegisterForm({ dict, locale }: Props) {
   }, []);
 
   useEffect(() => {
+    const sitekey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    if (!sitekey) {
+      setError(
+        isVi
+          ? "Thiếu cấu hình bảo mật (NEXT_PUBLIC_TURNSTILE_SITE_KEY)."
+          : "Missing security configuration (NEXT_PUBLIC_TURNSTILE_SITE_KEY)."
+      );
+      return;
+    }
+
     const checkTurnstile = setInterval(() => {
       if (window.turnstile && containerRef.current && !widgetRef.current) {
         const id = window.turnstile.render(containerRef.current, {
-          sitekey: "0x4AAAAAADsJjHR20q_k4efh",
+          sitekey,
           callback: (token: string) => setTurnstileToken(token),
           "expired-callback": () => setTurnstileToken(null),
           "error-callback": () => setTurnstileToken(null),
@@ -59,7 +69,7 @@ export default function RegisterForm({ dict, locale }: Props) {
       }
     }, 200);
     return () => clearInterval(checkTurnstile);
-  }, []);
+  }, [isVi]);
 
   const updateField = (key: string, value: string) => {
     setFormData((prev) => ({ ...prev, [key]: value }));

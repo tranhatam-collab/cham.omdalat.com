@@ -1,14 +1,8 @@
 import { NextResponse } from "next/server";
-import * as fs from "fs";
-import * as path from "path";
 import { getAdminSessionFromCookies } from "@/lib/admin-auth";
-
-const DATA_DIR = path.join(process.cwd(), "src", "data");
-const DATA_FILE = path.join(DATA_DIR, "applications.json");
-const AUDIT_FILE = path.join(DATA_DIR, "audit.json");
+import { getApplicationStore } from "@/lib/store";
 
 const CONSENT_VERSION = "2026-06-28-v1";
-const TURNSTILE_SECRET = process.env.TURNSTILE_SECRET || "0x4AAAAAADsJjFdzrv_34FGPBUoIX6jK8go";
 
 // Simple in-memory rate limiter
 const rateLimit = new Map<string, { count: number; resetAt: number }>();
@@ -27,27 +21,9 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
-function readJson(filePath: string): Record<string, unknown>[] {
-  try {
-    if (!fs.existsSync(filePath)) return [];
-    const raw = fs.readFileSync(filePath, "utf-8");
-    return JSON.parse(raw);
-  } catch {
-    return [];
-  }
-}
-
-function writeJson(filePath: string, data: Record<string, unknown>[]): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
-}
-
-function appendAuditEvent(event: Record<string, unknown>): void {
-  const events = readJson(AUDIT_FILE);
-  events.push({ ...event, timestamp: new Date().toISOString() });
-  writeJson(AUDIT_FILE, events);
+function getTurnstileSecret(): string | null {
+  const secret = process.env.TURNSTILE_SECRET;
+  return secret && secret.trim() ? secret : null;
 }
 
 function generateId(): string {
@@ -56,7 +32,7 @@ function generateId(): string {
   return `CHAM-${ts}-${rand}`;
 }
 
-async function verifyTurnstileToken(token: string): Promise<boolean> {
+async function verifyTurnstileToken(token: string, secret: string): Promise<boolean> {
   try {
     const res = await fetch(
       "https://challenges.cloudflare.com/turnstile/v0/siteverify",
@@ -64,7 +40,7 @@ async function verifyTurnstileToken(token: string): Promise<boolean> {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          secret: TURNSTILE_SECRET,
+          secret,
           response: token,
         }),
       }
@@ -78,6 +54,14 @@ async function verifyTurnstileToken(token: string): Promise<boolean> {
 
 export async function POST(request: Request) {
   try {
+    const turnstileSecret = getTurnstileSecret();
+    if (!turnstileSecret) {
+      return NextResponse.json(
+        { error: "Server misconfigured: TURNSTILE_SECRET is required." },
+        { status: 503 }
+      );
+    }
+
     const ip =
       request.headers.get("cf-connecting-ip") ||
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -92,14 +76,13 @@ export async function POST(request: Request) {
 
     const body = await request.json();
 
-    // Verify Turnstile token
     if (!body.turnstileToken) {
       return NextResponse.json(
         { error: "Security check required." },
         { status: 400 }
       );
     }
-    const isValid = await verifyTurnstileToken(body.turnstileToken);
+    const isValid = await verifyTurnstileToken(body.turnstileToken, turnstileSecret);
     if (!isValid) {
       return NextResponse.json(
         { error: "Security check failed." },
@@ -119,7 +102,7 @@ export async function POST(request: Request) {
 
     const applicationId = generateId();
 
-    const application: Record<string, unknown> = {
+    const application = {
       applicationId,
       full_name: body.full_name,
       email: body.email,
@@ -150,11 +133,10 @@ export async function POST(request: Request) {
       createdAt: new Date().toISOString(),
     };
 
-    const applications = readJson(DATA_FILE);
-    applications.push(application);
-    writeJson(DATA_FILE, applications);
+    const store = getApplicationStore();
+    await store.createApplication(application);
 
-    appendAuditEvent({
+    await store.appendAuditEvent({
       event: "application.created",
       applicationId,
       actor: body.full_name || "anonymous",
@@ -164,6 +146,7 @@ export async function POST(request: Request) {
           : false,
         hasOptionalConsent: Boolean(body.optionalConsent),
         locale: body.locale || "vi",
+        storeBackend: store.backend,
       },
     });
 
@@ -183,6 +166,15 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const applications = readJson(DATA_FILE);
-  return NextResponse.json(applications);
+  try {
+    const store = getApplicationStore();
+    const applications = await store.listApplications();
+    return NextResponse.json(applications);
+  } catch (err) {
+    console.error("Application list error:", err);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
 }

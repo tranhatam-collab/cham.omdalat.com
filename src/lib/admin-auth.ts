@@ -17,9 +17,9 @@ export type AdminSession = {
 };
 
 function getSigningSecret(): string {
-  const secret = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || "";
+  const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret) {
-    throw new Error("Missing ADMIN_SESSION_SECRET (or ADMIN_PASSWORD) for admin session signing.");
+    throw new Error("Missing ADMIN_SESSION_SECRET for admin session signing.");
   }
   return secret;
 }
@@ -27,10 +27,17 @@ function getSigningSecret(): string {
 function parseAdminUsersFromEnv(): AdminUser[] {
   const raw = process.env.ADMIN_USERS_JSON;
   if (!raw) {
+    const username = process.env.ADMIN_USERNAME;
+    const password = process.env.ADMIN_PASSWORD;
+    if (!username || !password) {
+      throw new Error(
+        "Missing admin credentials: set ADMIN_USERS_JSON or both ADMIN_USERNAME and ADMIN_PASSWORD."
+      );
+    }
     return [
       {
-        username: process.env.ADMIN_USERNAME || "admin",
-        password: process.env.ADMIN_PASSWORD || "changeme-in-production",
+        username,
+        password,
         role: "super_admin",
       },
     ];
@@ -69,7 +76,7 @@ function signPayload(payload: string): string {
 }
 
 export function createAdminSessionToken(session: AdminSession): string {
-  const payload = Buffer.from(JSON.stringify(session), "utf-8").toString("base64url");
+  const payload = Buffer.from(JSON.stringify(session)).toString("base64url");
   const signature = signPayload(payload);
   return `${payload}.${signature}`;
 }
@@ -78,7 +85,14 @@ export function verifyAdminSessionToken(token: string | undefined): AdminSession
   if (!token) return null;
   const [payload, signature] = token.split(".");
   if (!payload || !signature) return null;
-  if (!safeEqual(signPayload(payload), signature)) return null;
+
+  let expected: string;
+  try {
+    expected = signPayload(payload);
+  } catch {
+    return null;
+  }
+  if (!safeEqual(expected, signature)) return null;
 
   try {
     const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8")) as AdminSession;

@@ -1,10 +1,7 @@
 import { FileText } from "lucide-react";
-import * as fs from "fs";
-import * as path from "path";
 import { redirect } from "next/navigation";
 import { getAdminSessionFromCookies } from "@/lib/admin-auth";
-
-const DATA_FILE = path.join(process.cwd(), "src", "data", "applications.json");
+import { getApplicationStore } from "@/lib/store";
 
 interface Application {
   applicationId: string;
@@ -15,23 +12,14 @@ interface Application {
   [key: string]: unknown;
 }
 
-function getApplications(): Application[] {
-  try {
-    if (!fs.existsSync(DATA_FILE)) return [];
-    const raw = fs.readFileSync(DATA_FILE, "utf-8");
-    return JSON.parse(raw);
-  } catch {
-    return [];
-  }
-}
-
 export default async function AdminApplicationsPage() {
   const session = await getAdminSessionFromCookies();
   if (!session) {
     redirect("/admin/login");
   }
 
-  const applications = getApplications();
+  const store = getApplicationStore();
+  const applications = (await store.listApplications()) as Application[];
 
   return (
     <div className="min-h-screen bg-[--color-om-bg]">

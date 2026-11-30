@@ -31,3 +31,7 @@ yarn-error.log*
 
 # data (applications + audit log stay local)
 src/data/
+
+# local smoke artifacts
+tests/.smoke-ran
+tsconfig.tsbuildinfo
