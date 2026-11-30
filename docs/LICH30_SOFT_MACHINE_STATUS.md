@@ -3,7 +3,7 @@
 **Date:** 2026-11-30  
 **Scope:** máy soft only — no DNS / deploy / secrets mint / GO / DEPOSIT  
 **Branch:** `cursor/lich30-soft-machine-5b1d`  
-**SHA:** `aaf8ccfff06ea3f652895c22638a5987cc6f3e1d`
+**SHA:** `0d244a88607bde1d81ea9750f320bb326981bea0` (tip; feature `aaf8ccf`)
 
 ## STATUS
 
