@@ -1,6 +1,7 @@
 import { FileText } from "lucide-react";
 import * as fs from "fs";
 import * as path from "path";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdminSessionFromCookies } from "@/lib/admin-auth";
 
@@ -47,12 +48,12 @@ export default async function AdminApplicationsPage() {
           <span className="text-sm text-[--color-om-muted]">
             ({applications.length} total)
           </span>
-          <a
+          <Link
             href="/admin/logout"
             className="ml-auto text-sm text-[--color-om-green-700] hover:underline"
           >
             Sign out
-          </a>
+          </Link>
         </div>
 
         {applications.length === 0 ? (

@@ -2,15 +2,28 @@ import Link from "next/link";
 import { Frown } from "lucide-react";
 import { getDictionary, type Locale } from "@/lib/dictionary";
 
+type LocaleNotFoundProps = {
+  /** Next.js may omit params for not-found; keep optional. */
+  params?: Promise<{ locale?: string } | undefined> | undefined;
+};
+
+function resolveLocale(raw: string | undefined): Locale {
+  return raw === "en" ? "en" : "vi";
+}
+
 export default async function LocaleNotFound({
   params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale: raw } = await params;
-  const locale = (raw === "en" ? "en" : "vi") as Locale;
+}: LocaleNotFoundProps) {
+  let raw: string | undefined;
+  try {
+    const resolved = params ? await params : undefined;
+    raw = resolved?.locale;
+  } catch {
+    raw = undefined;
+  }
+
+  const locale = resolveLocale(raw);
   const dict = getDictionary(locale);
-  const isVi = locale === "vi";
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center">
